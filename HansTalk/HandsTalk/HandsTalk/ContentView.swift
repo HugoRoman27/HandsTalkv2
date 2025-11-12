@@ -301,12 +301,13 @@ struct ContentView: View {
     
     // MARK: - Funciones
     //lamada al traductor
-    // En el método translateText() de ContentView:
+
     private func translateText() {
         isTranslating = true
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            let signs = translator.translateForContentView(  // ⚡ CAMBIA AQUÍ
+            // ⚡ USA EL MÉTODO PARA CONTENTVIEW (FINGERSPELLING)
+            let signs = translator.translateForContentView(
                 text: inputText,
                 language: selectedLanguage,
                 signType: selectedSignType

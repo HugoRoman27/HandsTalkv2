@@ -1,10 +1,3 @@
-//
-//  CategoryDetailView.swift
-//  HandsTalk
-//
-//  Created by Hugo Roman on 14/10/25.
-//
-
 import SwiftUI
 
 struct CategoryDetailView: View {
@@ -13,6 +6,7 @@ struct CategoryDetailView: View {
     @State private var selectedPhrase: Phrase?
     @State private var showingSignView = false
     @State private var selectedSignType: SignType = .lsm
+    @State private var translatedSigns: [Sign] = []
     @Environment(\.presentationMode) var presentationMode
     
     var body: some View {
@@ -81,7 +75,7 @@ struct CategoryDetailView: View {
                                 categoryColor: category.color,
                                 action: {
                                     selectedPhrase = phrase
-                                    showingSignView = true
+                                    translateAndShowPhrase(phrase)
                                 }
                             )
                         }
@@ -94,13 +88,22 @@ struct CategoryDetailView: View {
             if let phrase = selectedPhrase, showingSignView {
                 SignOverlayView(
                     phrase: phrase,
-                    signType: selectedSignType,
+                    signs: translatedSigns,
                     categoryColor: category.color,
                     isShowing: $showingSignView
                 )
             }
         }
         .navigationBarHidden(true)
+    }
+    
+    private func translateAndShowPhrase(_ phrase: Phrase) {
+        // ⚡ USA EL MÉTODO PARA HOMEVIEW (ANIMACIONES)
+        translatedSigns = translator.translateForHomeView(
+            text: phrase.text,
+            signType: selectedSignType
+        )
+        showingSignView = true
     }
 }
 
@@ -148,11 +151,9 @@ struct PhraseRowView: View {
 // Overlay para mostrar la seña
 struct SignOverlayView: View {
     let phrase: Phrase
-    let signType: SignType
+    let signs: [Sign]
     let categoryColor: Color
     @Binding var isShowing: Bool
-    @StateObject private var translator = SignTranslator()
-    @State private var translatedSigns: [Sign] = []
     
     var body: some View {
         ZStack {
@@ -190,23 +191,25 @@ struct SignOverlayView: View {
                 }
                 
                 // Señas traducidas
-                if !translatedSigns.isEmpty {
+                if !signs.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 16) {
-                            ForEach(translatedSigns) { sign in
+                            ForEach(signs) { sign in
                                 VStack(spacing: 8) {
                                     if let imageName = sign.imageName {
                                         if sign.isFingerspelling {
+                                            // Para fingerspelling - imágenes PNG
                                             Image(imageName)
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(height: 80)
                                         } else {
+                                            // Para animaciones - SF Symbols
                                             Image(systemName: imageName)
                                                 .resizable()
                                                 .scaledToFit()
                                                 .frame(height: 60)
-                                                .foregroundColor(signType.color)
+                                                .foregroundColor(sign.signType.color)
                                         }
                                     }
                                     
@@ -232,7 +235,7 @@ struct SignOverlayView: View {
                     Image(systemName: "info.circle.fill")
                         .foregroundColor(categoryColor)
                     
-                    Text("Mostrando señas en \(signType.rawValue)")
+                    Text("Mostrando animación de la seña")
                         .font(.caption)
                         .foregroundColor(.gray)
                 }
@@ -241,32 +244,6 @@ struct SignOverlayView: View {
             .background(Color(.systemBackground))
             .cornerRadius(20)
             .padding(.horizontal, 20)
-            .onAppear {
-                translatePhrase()
-            }
-        }
-    }
-    
-    // En el método translatePhrase() de CategoryDetailView:
-    private func translatePhrase() {
-        let language: Language = phrase.text.contains("¿") || phrase.text.contains("á") ? .spanish : .english
-        translatedSigns = translator.translateForHomeView(  // ⚡ CAMBIA AQUÍ
-            text: phrase.text,
-            language: language,
-            signType: signType
-        )
-    }
-    
-    struct CategoryDetailView_Previews: PreviewProvider {
-        static var previews: some View {
-            let sampleCategory = Category(
-                title: "Saludos",
-                subtitle: "Frases básicas",
-                iconName: "hand.wave",
-                color: .blue,
-                phrases: [Phrase(text: "Hola", translation: "Hello")]
-            )
-            return CategoryDetailView(category: sampleCategory)
         }
     }
 }
